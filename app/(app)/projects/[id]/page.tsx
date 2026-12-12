@@ -5,6 +5,7 @@ import { Loading, PageHeader } from "@/components/page-header";
 import { QuickAdd } from "@/components/quick-add";
 import { TaskList } from "@/components/task-list";
 import { requireUser } from "@/lib/auth";
+import { todayIST } from "@/lib/dates";
 import {
   getProject,
   listCompletedProjectTasks,
@@ -34,6 +35,7 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!project || project.archived) notFound();
 
+  const today = todayIST();
   const [open, done, projects] = await Promise.all([
     listTasks(db, { kind: "project", projectId: id }),
     listCompletedProjectTasks(db, id),
@@ -59,6 +61,7 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
       <TaskList
         tasks={open}
         projects={projects}
+        today={today}
         showProject={false}
         empty="No open tasks in this project."
       />
@@ -67,7 +70,12 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
           <summary className="cursor-pointer text-sm text-stone-500">
             Completed ({done.length})
           </summary>
-          <TaskList tasks={done} projects={projects} showProject={false} />
+          <TaskList
+            tasks={done}
+            projects={projects}
+            today={today}
+            showProject={false}
+          />
         </details>
       )}
     </>

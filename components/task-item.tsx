@@ -9,7 +9,7 @@ import {
   updateTaskAction,
   type FormState,
 } from "@/app/(app)/actions";
-import { formatDueDate, formatTime, todayIST } from "@/lib/dates";
+import { formatDueDate, formatTime } from "@/lib/dates";
 import type { TaskRow } from "@/lib/tasks/types";
 import { TaskFields, type ProjectOption } from "./task-fields";
 
@@ -38,10 +38,13 @@ function CheckButton({ done }: { done: boolean }) {
 export function TaskItem({
   task,
   projects,
+  today,
   showProject = true,
 }: {
   task: TaskRow;
   projects: ProjectOption[];
+  /** Today's IST date, computed on the server. */
+  today: string;
   showProject?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -63,7 +66,7 @@ export function TaskItem({
     );
   }
 
-  const overdue = !done && task.due_date !== null && task.due_date < todayIST();
+  const overdue = !done && task.due_date !== null && task.due_date < today;
   const project = showProject
     ? projects.find((p) => p.id === task.project_id)
     : undefined;
@@ -84,7 +87,7 @@ export function TaskItem({
         <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-stone-500">
           {task.due_date && (
             <span className={overdue ? "font-medium text-red-700" : ""}>
-              {formatDueDate(task.due_date)}
+              {formatDueDate(task.due_date, today)}
               {task.due_time && ` · ${formatTime(task.due_time)}`}
             </span>
           )}

@@ -108,10 +108,10 @@ const labelFormatter = new Intl.DateTimeFormat("en-IN", {
 
 /**
  * A friendly label for a due date: "Today", "Tomorrow", "Yesterday", or
- * e.g. "Mon, 15 Dec".
+ * e.g. "Mon, 15 Dec". `today` is passed in (from todayIST() on the server)
+ * so components never read the clock while rendering.
  */
-export function formatDueDate(date: string, now: Date = new Date()): string {
-  const today = todayIST(now);
+export function formatDueDate(date: string, today: string): string {
   if (date === today) return "Today";
   if (date === addDays(today, 1)) return "Tomorrow";
   if (date === addDays(today, -1)) return "Yesterday";

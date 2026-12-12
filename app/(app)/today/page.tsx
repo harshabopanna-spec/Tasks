@@ -35,7 +35,7 @@ async function TodayTasks() {
       {overdue.length > 0 && (
         <section className="mb-6">
           <h2 className="mb-1 text-sm font-medium text-red-700">Overdue</h2>
-          <TaskList tasks={overdue} projects={projects} />
+          <TaskList tasks={overdue} projects={projects} today={today} />
         </section>
       )}
       <section>
@@ -45,6 +45,7 @@ async function TodayTasks() {
         <TaskList
           tasks={dueToday}
           projects={projects}
+          today={today}
           empty="Nothing due today."
         />
       </section>

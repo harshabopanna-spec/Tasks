@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,6 +9,10 @@ import { createClient } from "@/lib/supabase/server";
  * this first, so access is checked on the server for each request.
  */
 export async function requireUser() {
+  // Checking the session reads the clock (token expiry), and callers go on
+  // to compute "today". io() tells Next.js this is per-request work, so it
+  // isn't baked into the prerendered page shell.
+  await io();
   const db = await createClient();
   const { data } = await db.auth.getClaims();
   if (!data?.claims) redirect("/login");

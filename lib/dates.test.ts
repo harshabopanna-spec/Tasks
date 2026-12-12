@@ -101,16 +101,16 @@ describe("upcomingRange", () => {
 });
 
 describe("formatDueDate", () => {
-  const now = new Date("2026-12-13T04:30:00Z");
+  const today = "2026-12-13";
 
   it("uses relative words near today", () => {
-    expect(formatDueDate("2026-12-13", now)).toBe("Today");
-    expect(formatDueDate("2026-12-14", now)).toBe("Tomorrow");
-    expect(formatDueDate("2026-12-12", now)).toBe("Yesterday");
+    expect(formatDueDate("2026-12-13", today)).toBe("Today");
+    expect(formatDueDate("2026-12-14", today)).toBe("Tomorrow");
+    expect(formatDueDate("2026-12-12", today)).toBe("Yesterday");
   });
 
   it("shows weekday, day and month otherwise", () => {
-    expect(formatDueDate("2026-12-18", now)).toBe("Fri, 18 Dec");
+    expect(formatDueDate("2026-12-18", today)).toBe("Fri, 18 Dec");
   });
 });
 

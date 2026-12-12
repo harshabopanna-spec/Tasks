@@ -25,6 +25,7 @@ export default function UpcomingPage() {
 
 async function UpcomingTasks() {
   const { db } = await requireUser();
+  const today = todayIST();
   const [tasks, projects] = await Promise.all([
     listTasks(db, { kind: "upcoming" }),
     listProjects(db),
@@ -41,7 +42,7 @@ async function UpcomingTasks() {
   return (
     <>
       <QuickAdd
-        defaults={{ due_date: addDays(todayIST(), 1) }}
+        defaults={{ due_date: addDays(today, 1) }}
         projects={projects}
       />
       {groups.size === 0 && (
@@ -52,9 +53,9 @@ async function UpcomingTasks() {
       {[...groups].map(([date, list]) => (
         <section key={date} className="mb-6">
           <h2 className="mb-1 text-sm font-medium text-stone-600">
-            {formatDueDate(date)}
+            {formatDueDate(date, today)}
           </h2>
-          <TaskList tasks={list} projects={projects} />
+          <TaskList tasks={list} projects={projects} today={today} />
         </section>
       ))}
     </>

@@ -5,11 +5,14 @@ import { TaskItem } from "./task-item";
 export function TaskList({
   tasks,
   projects,
+  today,
   showProject = true,
   empty,
 }: {
   tasks: TaskRow[];
   projects: ProjectOption[];
+  /** Today's IST date, computed on the server. */
+  today: string;
   showProject?: boolean;
   empty?: string;
 }) {
@@ -23,6 +26,7 @@ export function TaskList({
           key={`${t.id}-${t.updated_at}`}
           task={t}
           projects={projects}
+          today={today}
           showProject={showProject}
         />
       ))}
