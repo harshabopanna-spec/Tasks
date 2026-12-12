@@ -1,0 +1,75 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { archiveProjectAction } from "@/app/(app)/actions";
+import { Loading, PageHeader } from "@/components/page-header";
+import { QuickAdd } from "@/components/quick-add";
+import { TaskList } from "@/components/task-list";
+import { requireUser } from "@/lib/auth";
+import {
+  getProject,
+  listCompletedProjectTasks,
+  listProjects,
+  listTasks,
+  ValidationError,
+} from "@/lib/tasks";
+
+export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Project params={params} />
+    </Suspense>
+  );
+}
+
+async function Project({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { db } = await requireUser();
+
+  let project;
+  try {
+    project = await getProject(db, id);
+  } catch (e) {
+    if (e instanceof ValidationError) notFound(); // malformed id in the URL
+    throw e;
+  }
+  if (!project || project.archived) notFound();
+
+  const [open, done, projects] = await Promise.all([
+    listTasks(db, { kind: "project", projectId: id }),
+    listCompletedProjectTasks(db, id),
+    listProjects(db),
+  ]);
+
+  return (
+    <>
+      <PageHeader title={project.name}>
+        <form action={archiveProjectAction.bind(null, id)}>
+          <button
+            type="submit"
+            className="text-xs text-stone-500 hover:text-stone-800"
+          >
+            Archive project
+          </button>
+        </form>
+      </PageHeader>
+      <QuickAdd
+        defaults={{ project_id: id, context: project.context }}
+        projects={projects}
+      />
+      <TaskList
+        tasks={open}
+        projects={projects}
+        showProject={false}
+        empty="No open tasks in this project."
+      />
+      {done.length > 0 && (
+        <details className="mt-6">
+          <summary className="cursor-pointer text-sm text-stone-500">
+            Completed ({done.length})
+          </summary>
+          <TaskList tasks={done} projects={projects} showProject={false} />
+        </details>
+      )}
+    </>
+  );
+}
