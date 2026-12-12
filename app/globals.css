@@ -5,7 +5,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Light only for now; dark mode arrives in slice 2. */
+/* Light only for now; dark mode arrives in slice 2. "only light" asks
+   browsers not to auto-darken the page (e.g. Chrome's force-dark setting). */
+:root {
+  color-scheme: only light;
+}
+
 body {
   @apply bg-stone-50 text-stone-900;
 }
