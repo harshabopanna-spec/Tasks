@@ -72,14 +72,14 @@ export function TaskItem({
     : undefined;
 
   return (
-    <li className="group flex items-start gap-3 py-2">
+    <li className="group -mx-2 flex items-start gap-3 rounded-md px-2 py-2 hover:bg-stone-100">
       <form action={toggle} className={`mt-0.5 ${PRIORITY_COLOR[task.priority]}`}>
         <CheckButton done={done} />
       </form>
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="flex-1 text-left"
+        className="flex-1 cursor-pointer text-left"
       >
         <span className={done ? "text-stone-400 line-through" : ""}>
           {task.title}
@@ -96,7 +96,51 @@ export function TaskItem({
           {task.notes && <span title={task.notes}>≡ notes</span>}
         </span>
       </button>
+
+      {/* Always visible (faint until the row is hovered) so they're easy to find. */}
+      <div className="flex shrink-0 items-center gap-1 text-stone-300 group-hover:text-stone-500 group-focus-within:text-stone-500">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`Edit "${task.title}"`}
+          title="Edit"
+          className="rounded p-1 hover:bg-stone-200 hover:text-stone-800"
+        >
+          <PencilIcon />
+        </button>
+        <form
+          action={deleteTaskAction.bind(null, task.id)}
+          onSubmit={(e) => {
+            if (!confirm(`Delete "${task.title}"?`)) e.preventDefault();
+          }}
+        >
+          <button
+            type="submit"
+            aria-label={`Delete "${task.title}"`}
+            title="Delete"
+            className="rounded p-1 hover:bg-red-50 hover:text-red-700"
+          >
+            <TrashIcon />
+          </button>
+        </form>
+      </div>
     </li>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4" aria-hidden>
+      <path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4" aria-hidden>
+      <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
   );
 }
 
