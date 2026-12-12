@@ -31,6 +31,9 @@ export async function sendMagicLink(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
+    // The email link goes via Supabase, then to our callback route
+    // (app/auth/confirm/route.ts). This URL must be in Supabase's
+    // Redirect URLs allow-list, or Supabase falls back to the Site URL.
     options: { emailRedirectTo: `${origin}/auth/confirm` },
   });
 

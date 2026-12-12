@@ -15,13 +15,15 @@ Personal task manager. See `SPEC.md` for scope and `CLAUDE.md` for how we work.
 
 **Authentication → URL Configuration**
 - Site URL: the production URL (e.g. `https://your-app.vercel.app`)
-- Redirect URLs: add `http://localhost:3000/**` and `https://your-app.vercel.app/**`
+- Redirect URLs: add `http://localhost:3000/**` and `https://your-app.vercel.app/**`.
+  These must match, or Supabase ignores the app's callback and sends you to the Site URL instead.
 
-**Authentication → Emails → Magic Link** — so the link works even if opened in a different browser, change the link in the template to:
-
-```html
-<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Log in</a>
-```
+**Magic Link email:** leave the default template (`{{ .ConfirmationURL }}`); editing templates needs custom SMTP.
+The link goes to Supabase, which redirects to the app's callback at `/auth/confirm?code=…`,
+and the app swaps that code for a session (`app/auth/confirm/route.ts`).
+**Open the link in the same browser you requested it from:** the swap needs a cookie that was set
+when you clicked "Email me a sign-in link". Opening it elsewhere (e.g. the phone's mail app) shows
+an error on the login page; just request a new link from the browser you want to use.
 
 **Authentication → Sign In / Providers** — after your account exists, turn off "Allow new users to sign up".
 
