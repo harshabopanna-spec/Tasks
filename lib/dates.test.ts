@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  daysBetween,
   formatDate,
   formatDueDate,
+  formatLateness,
   formatTime,
   isDateString,
   resolveShortcut,
@@ -127,5 +129,17 @@ describe("formatTime", () => {
     expect(formatTime("09:30")).toBe("9:30 am");
     expect(formatTime("12:00:00")).toBe("12:00 pm");
     expect(formatTime("22:15:00")).toBe("10:15 pm");
+  });
+});
+
+describe("daysBetween / formatLateness", () => {
+  it("counts calendar days, across month ends", () => {
+    expect(daysBetween("2026-11-30", "2026-12-02")).toBe(2);
+    expect(daysBetween("2026-12-13", "2026-12-12")).toBe(-1);
+  });
+
+  it("says how late an overdue date is", () => {
+    expect(formatLateness("2026-12-12", "2026-12-13")).toBe("1 day late");
+    expect(formatLateness("2026-12-01", "2026-12-13")).toBe("12 days late");
   });
 });

@@ -3,8 +3,19 @@ import type { Database } from "@/lib/database.types";
 
 export type Db = SupabaseClient<Database>;
 
-export const CONTEXTS = ["work", "personal", "home", "health", "travel"] as const;
+export const CONTEXTS = [
+  "work",
+  "personal",
+  "home",
+  "health",
+  "travel",
+] as const;
 export type Context = (typeof CONTEXTS)[number];
+
+/** "work" → "Work", for display. */
+export function contextLabel(context: Context): string {
+  return context[0].toUpperCase() + context.slice(1);
+}
 
 export const PRIORITIES = [1, 2, 3, 4] as const;
 export type Priority = (typeof PRIORITIES)[number];

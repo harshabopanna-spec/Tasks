@@ -43,6 +43,18 @@ export function cleanContext(value: string | null | undefined): Context | null {
   return lower as Context;
 }
 
+/**
+ * The context filter from a URL (?context=work). Unlike cleanContext it
+ * never throws: anything unknown just means "no filter".
+ */
+export function contextFromParam(value: unknown): Context | null {
+  if (typeof value !== "string") return null;
+  const lower = value.trim().toLowerCase();
+  return (CONTEXTS as readonly string[]).includes(lower)
+    ? (lower as Context)
+    : null;
+}
+
 export function cleanPriority(value: number | null | undefined): Priority {
   if (value == null) return DEFAULT_PRIORITY;
   if (!Number.isInteger(value) || value < 1 || value > 4) {

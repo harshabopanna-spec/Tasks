@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "./types";
 import {
+  contextFromParam,
   cleanRemindAt,
   cleanTime,
   prepareNewProject,
@@ -77,9 +78,9 @@ describe("prepareNewTask", () => {
   });
 
   it("rejects invalid dates", () => {
-    expect(() => prepareNewTask({ title: "x", due_date: "2026-02-30" })).toThrow(
-      /valid date/,
-    );
+    expect(() =>
+      prepareNewTask({ title: "x", due_date: "2026-02-30" }),
+    ).toThrow(/valid date/);
   });
 
   it("requires a due date when a time is given", () => {
@@ -122,7 +123,9 @@ describe("prepareTaskPatch", () => {
   });
 
   it("can clear the project", () => {
-    expect(prepareTaskPatch({ project_id: null })).toEqual({ project_id: null });
+    expect(prepareTaskPatch({ project_id: null })).toEqual({
+      project_id: null,
+    });
   });
 });
 
@@ -169,5 +172,18 @@ describe("requireId", () => {
     expect(() => requireId("")).toThrow(ValidationError);
     expect(() => requireId(null)).toThrow(ValidationError);
     expect(requireId(PROJECT_ID)).toBe(PROJECT_ID);
+  });
+});
+
+describe("contextFromParam", () => {
+  it("accepts known contexts in any case", () => {
+    expect(contextFromParam("work")).toBe("work");
+    expect(contextFromParam(" Home ")).toBe("home");
+  });
+
+  it("treats anything else as no filter instead of throwing", () => {
+    expect(contextFromParam("garden")).toBeNull();
+    expect(contextFromParam(undefined)).toBeNull();
+    expect(contextFromParam(["work", "home"])).toBeNull();
   });
 });

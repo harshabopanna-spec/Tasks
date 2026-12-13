@@ -81,7 +81,7 @@ export function resolveShortcut(
     case "tomorrow":
       return addDays(today, 1);
     case "next_week": {
-      const daysUntilMonday = ((8 - dayOfWeek(today)) % 7) || 7;
+      const daysUntilMonday = (8 - dayOfWeek(today)) % 7 || 7;
       return addDays(today, daysUntilMonday);
     }
   }
@@ -116,6 +116,17 @@ export function formatDueDate(date: string, today: string): string {
   if (date === addDays(today, 1)) return "Tomorrow";
   if (date === addDays(today, -1)) return "Yesterday";
   return labelFormatter.format(parse(date));
+}
+
+/** Whole days from `from` to `to` (negative if `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000);
+}
+
+/** How late an overdue date is: "1 day late", "3 days late". */
+export function formatLateness(date: string, today: string): string {
+  const days = daysBetween(date, today);
+  return days === 1 ? "1 day late" : `${days} days late`;
 }
 
 /** A plain date label, e.g. "Sun, 13 Dec" (no "Today"/"Tomorrow"). */
