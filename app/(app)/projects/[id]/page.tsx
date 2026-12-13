@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { archiveProjectAction } from "@/app/(app)/actions";
+import { ContextFilter } from "@/components/context-filter";
+import { EmptyState } from "@/components/empty-state";
 import { Loading, PageHeader } from "@/components/page-header";
 import { QuickAdd } from "@/components/quick-add";
 import { TaskList } from "@/components/task-list";
 import { requireUser } from "@/lib/auth";
 import { todayIST } from "@/lib/dates";
 import {
+  contextFromParam,
   getProject,
   listCompletedProjectTasks,
   listProjects,
@@ -14,16 +17,20 @@ import {
   ValidationError,
 } from "@/lib/tasks";
 
-export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
+type Props = PageProps<"/projects/[id]">;
+
+export default function ProjectPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<Loading />}>
-      <Project params={params} />
+      <Project params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Project({ params }: { params: Promise<{ id: string }> }) {
+async function Project({ params, searchParams }: Props) {
   const { id } = await params;
+  const filter = contextFromParam((await searchParams).context);
+  const path = `/projects/${id}`;
   const { db } = await requireUser();
 
   let project;
@@ -36,11 +43,12 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
   if (!project || project.archived) notFound();
 
   const today = todayIST();
-  const [open, done, projects] = await Promise.all([
-    listTasks(db, { kind: "project", projectId: id }),
+  const [open, allDone, projects] = await Promise.all([
+    listTasks(db, { kind: "project", projectId: id }, { context: filter }),
     listCompletedProjectTasks(db, id),
     listProjects(db),
   ]);
+  const done = filter ? allDone.filter((t) => t.context === filter) : allDone;
 
   return (
     <>
@@ -48,14 +56,15 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
         <form action={archiveProjectAction.bind(null, id)}>
           <button
             type="submit"
-            className="rounded-lg px-2.5 py-1.5 text-xs text-muted hover:bg-active hover:text-ink"
+            className="rounded-lg px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-active hover:text-ink"
           >
             Archive project
           </button>
         </form>
       </PageHeader>
+      <ContextFilter path={path} active={filter} />
       <QuickAdd
-        defaults={{ project_id: id, context: project.context }}
+        defaults={{ project_id: id, context: filter ?? project.context }}
         projects={projects}
       />
       <TaskList
@@ -63,7 +72,18 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
         projects={projects}
         today={today}
         showProject={false}
-        empty="No open tasks in this project."
+        empty={
+          <EmptyState
+            message="No open tasks in this project."
+            hint={
+              done.length > 0
+                ? "Everything here is done."
+                : "Add the first one above."
+            }
+            filter={filter}
+            path={path}
+          />
+        }
       />
       {done.length > 0 && (
         <details className="mt-8">

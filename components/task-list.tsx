@@ -14,10 +14,11 @@ export function TaskList({
   /** Today's IST date, computed on the server. */
   today: string;
   showProject?: boolean;
-  empty?: string;
+  /** Shown instead of the list when there are no tasks. */
+  empty?: React.ReactNode;
 }) {
   if (tasks.length === 0 && empty) {
-    return <p className="px-2 py-3 text-sm text-muted">{empty}</p>;
+    return empty;
   }
   return (
     <ul className="flex flex-col gap-0.5">

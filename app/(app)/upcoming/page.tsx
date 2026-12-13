@@ -1,29 +1,39 @@
 import { Suspense } from "react";
+import { ContextFilter } from "@/components/context-filter";
+import { EmptyState } from "@/components/empty-state";
 import { Loading, PageHeader, SectionHeading } from "@/components/page-header";
 import { QuickAdd } from "@/components/quick-add";
 import { TaskList } from "@/components/task-list";
 import { requireUser } from "@/lib/auth";
-import { formatDueDate, todayIST, addDays, UPCOMING_DAYS } from "@/lib/dates";
-import { listProjects, listTasks, type TaskRow } from "@/lib/tasks";
+import { addDays, formatDueDate, todayIST, UPCOMING_DAYS } from "@/lib/dates";
+import {
+  contextFromParam,
+  listProjects,
+  listTasks,
+  type TaskRow,
+} from "@/lib/tasks";
 
 export const metadata = { title: "Upcoming · Tasks" };
 
-export default function UpcomingPage() {
+type SearchParams = PageProps<"/upcoming">["searchParams"];
+
+export default function UpcomingPage({ searchParams }: PageProps<"/upcoming">) {
   return (
     <>
       <PageHeader title="Upcoming" subtitle={`Next ${UPCOMING_DAYS} days`} />
       <Suspense fallback={<Loading />}>
-        <UpcomingTasks />
+        <UpcomingTasks searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function UpcomingTasks() {
+async function UpcomingTasks({ searchParams }: { searchParams: SearchParams }) {
+  const filter = contextFromParam((await searchParams).context);
   const { db } = await requireUser();
   const today = todayIST();
   const [tasks, projects] = await Promise.all([
-    listTasks(db, { kind: "upcoming" }),
+    listTasks(db, { kind: "upcoming" }, { context: filter }),
     listProjects(db),
   ]);
 
@@ -37,14 +47,18 @@ async function UpcomingTasks() {
 
   return (
     <>
+      <ContextFilter path="/upcoming" active={filter} />
       <QuickAdd
-        defaults={{ due_date: addDays(today, 1) }}
+        defaults={{ due_date: addDays(today, 1), context: filter }}
         projects={projects}
       />
       {groups.size === 0 && (
-        <p className="px-2 py-3 text-sm text-muted">
-          Nothing scheduled in the next {UPCOMING_DAYS} days.
-        </p>
+        <EmptyState
+          message={`Nothing scheduled in the next ${UPCOMING_DAYS} days.`}
+          hint="Give a task a date and it shows up here."
+          filter={filter}
+          path="/upcoming"
+        />
       )}
       {[...groups].map(([date, list]) => (
         <section key={date} className="mb-7">

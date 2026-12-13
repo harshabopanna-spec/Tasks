@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useOptimistic, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   completeTaskAction,
@@ -9,9 +9,10 @@ import {
   updateTaskAction,
   type FormState,
 } from "@/app/(app)/actions";
-import { formatDueDate, formatTime } from "@/lib/dates";
+import { formatDueDate, formatLateness, formatTime } from "@/lib/dates";
 import type { TaskRow } from "@/lib/tasks/types";
 import { TaskFields, type ProjectOption } from "./task-fields";
+import { useToast } from "./toast";
 import { dangerButton, errorText, ghostButton, primaryButton } from "./styles";
 
 // The checkbox ring colour shows priority (1 = highest).
@@ -29,9 +30,9 @@ function CheckButton({ done }: { done: boolean }) {
       type="submit"
       aria-label={done ? "Mark as not done" : "Mark as done"}
       disabled={pending}
-      className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-current text-[11px] hover:bg-current/10 disabled:opacity-40"
+      className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-current text-[11px] transition-colors hover:bg-current/10 disabled:cursor-default"
     >
-      {done || pending ? "✓" : ""}
+      {done ? "✓" : ""}
     </button>
   );
 }
@@ -50,10 +51,22 @@ export function TaskItem({
 }) {
   const [editing, setEditing] = useState(false);
   const done = task.status === "done";
-  const toggle = (done ? reopenTaskAction : completeTaskAction).bind(
-    null,
-    task.id,
-  );
+  // Shows the tick (and fades the row) immediately, before the server replies.
+  const [shownDone, setShownDone] = useOptimistic(done);
+  const showToast = useToast();
+
+  async function toggle() {
+    setShownDone(!done);
+    if (done) {
+      await reopenTaskAction(task.id);
+      return;
+    }
+    await completeTaskAction(task.id);
+    showToast({
+      message: "Completed",
+      action: { label: "Undo", run: () => reopenTaskAction(task.id) },
+    });
+  }
 
   if (editing) {
     return (
@@ -73,12 +86,16 @@ export function TaskItem({
     : undefined;
 
   return (
-    <li className="group flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-active/50">
+    <li
+      className={`group flex items-start gap-3 rounded-lg px-2 py-2 transition-[background-color,opacity] duration-300 hover:bg-active/50 ${
+        shownDone && !done ? "opacity-50" : ""
+      }`}
+    >
       <form
         action={toggle}
         className={`mt-[3px] ${PRIORITY_COLOR[task.priority]}`}
       >
-        <CheckButton done={done} />
+        <CheckButton done={shownDone} />
       </form>
       <button
         type="button"
@@ -86,7 +103,7 @@ export function TaskItem({
         className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left"
       >
         <span
-          className={`text-[15px] leading-snug ${done ? "text-muted line-through" : ""}`}
+          className={`text-[15px] leading-snug ${shownDone ? "text-muted line-through" : ""}`}
         >
           {task.title}
         </span>
@@ -95,6 +112,7 @@ export function TaskItem({
             <span className={overdue ? "font-medium text-overdue" : ""}>
               {formatDueDate(task.due_date, today)}
               {task.due_time && ` · ${formatTime(task.due_time)}`}
+              {overdue && ` · ${formatLateness(task.due_date, today)}`}
             </span>
           )}
           {project && <span>{project.name}</span>}
@@ -104,13 +122,13 @@ export function TaskItem({
       </button>
 
       {/* Always visible (faint until the row is hovered) so they're easy to find. */}
-      <div className="flex shrink-0 items-center text-faint group-hover:text-muted group-focus-within:text-muted">
+      <div className="flex shrink-0 items-center text-faint transition-colors group-focus-within:text-muted group-hover:text-muted">
         <button
           type="button"
           onClick={() => setEditing(true)}
           aria-label={`Edit "${task.title}"`}
           title="Edit"
-          className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-active hover:text-ink"
+          className="flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-active hover:text-ink"
         >
           <PencilIcon />
         </button>
@@ -124,7 +142,7 @@ export function TaskItem({
             type="submit"
             aria-label={`Delete "${task.title}"`}
             title="Delete"
-            className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-sienna/10 hover:text-overdue"
+            className="flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-sienna/10 hover:text-overdue"
           >
             <TrashIcon />
           </button>
@@ -189,6 +207,10 @@ function EditTask({
   return (
     <form
       action={action}
+      // Esc closes without saving.
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
       className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgb(52_69_76/0.04)]"
     >
       <input

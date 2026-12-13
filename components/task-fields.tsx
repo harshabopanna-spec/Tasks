@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { resolveShortcut, type DueShortcut } from "@/lib/dates";
-import { CONTEXTS, PRIORITIES } from "@/lib/tasks/types";
+import { CONTEXTS, PRIORITIES, contextLabel } from "@/lib/tasks/types";
 import { chip, field } from "./styles";
 
 export type ProjectOption = { id: string; name: string };
@@ -27,9 +27,14 @@ const input = field;
 export function TaskFields({
   values = {},
   projects,
+  context,
+  onContextChange,
 }: {
   values?: TaskFieldValues;
   projects: ProjectOption[];
+  /** Pass both to control the context picker from outside (quick add's tag). */
+  context?: string;
+  onContextChange?: (context: string) => void;
 }) {
   const [dueDate, setDueDate] = useState(values.due_date ?? "");
 
@@ -98,13 +103,19 @@ export function TaskFields({
       <select
         name="context"
         aria-label="Context"
-        defaultValue={values.context ?? ""}
+        {...(onContextChange
+          ? {
+              value: context ?? "",
+              onChange: (e: React.ChangeEvent<HTMLSelectElement>) =>
+                onContextChange(e.target.value),
+            }
+          : { defaultValue: values.context ?? "" })}
         className={input}
       >
         <option value="">No context</option>
         {CONTEXTS.map((c) => (
           <option key={c} value={c}>
-            {c[0].toUpperCase() + c.slice(1)}
+            {contextLabel(c)}
           </option>
         ))}
       </select>

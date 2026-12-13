@@ -24,14 +24,17 @@ export function NewProjectForm() {
   }
 
   return (
-    <form action={action} className="mt-2 flex flex-col gap-1.5 px-1">
+    <form
+      action={action}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      className="mt-2 flex flex-col gap-1.5 px-1"
+    >
       <input
         name="name"
         placeholder="Project name"
         aria-label="Project name"
         autoFocus
         className={field}
-        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       />
       <div className="flex gap-1 text-xs">
         <button
