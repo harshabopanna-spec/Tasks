@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { sendMagicLink, type LoginState } from "./actions";
+import { errorText, field, primaryButton } from "@/components/styles";
 
 export function LoginForm() {
   const linkError = useSearchParams().get("error");
@@ -13,7 +14,7 @@ export function LoginForm() {
 
   if (state.status === "sent") {
     return (
-      <p className="text-stone-600">
+      <p className="text-muted">
         Check your email for a sign-in link. You can close this tab.
       </p>
     );
@@ -23,7 +24,7 @@ export function LoginForm() {
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <label htmlFor="email" className="text-sm text-stone-600">
+      <label htmlFor="email" className="text-sm text-muted">
         Email
       </label>
       <input
@@ -33,16 +34,16 @@ export function LoginForm() {
         required
         autoFocus
         autoComplete="email"
-        className="rounded-md border border-stone-300 bg-white px-3 py-2 outline-none focus:border-stone-500"
+        className={`${field} px-3 py-2 text-base`}
       />
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-stone-800 px-3 py-2 text-white hover:bg-stone-700 disabled:opacity-60"
+        className={`${primaryButton} py-2`}
       >
         {pending ? "Sending…" : "Email me a sign-in link"}
       </button>
-      {message && <p className="text-sm text-red-700">{message}</p>}
+      {message && <p className={errorText}>{message}</p>}
     </form>
   );
 }

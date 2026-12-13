@@ -5,6 +5,30 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+  Palette: Sanzo Wada, "A Dictionary of Color Combinations", no. 243 —
+  Raw Sienna #bb7125, Ivory Buff #ebd3a2, Olive Green #6b7140, Slate #34454c.
+  Backgrounds are Ivory Buff lightened; text is Slate instead of black.
+  Contrast (WCAG): ink 9.3:1, muted 5.0:1+, accent buttons 5:1,
+  faint icons and Sienna rings 3:1+ (enough for non-text UI).
+  Use these as Tailwind colours, e.g. bg-paper, text-muted, border-line.
+*/
+@theme {
+  --color-paper: #fbf7ee; /* page background */
+  --color-surface: #fefcf9; /* cards, inputs */
+  --color-sidebar: #f8f0df;
+  --color-active: #f3e4c5; /* current nav item, hovers */
+  --color-line: #dfded7; /* borders and dividers */
+  --color-ink: #34454c; /* main text (Slate) */
+  --color-muted: #5c696c; /* secondary text */
+  --color-faint: #889090; /* icons, placeholders — not for body text */
+  --color-accent: #6b7140; /* buttons (Olive Green) */
+  --color-accent-hover: #5a5f35;
+  --color-on-accent: #fefcf9;
+  --color-sienna: #bb7125; /* priority 1 ring, project dots — not for text */
+  --color-overdue: #744617; /* overdue dates and error messages (dark Sienna) */
+}
+
 /* Light only for now; dark mode arrives in slice 2. "only light" asks
    browsers not to auto-darken the page (e.g. Chrome's force-dark setting). */
 :root {
@@ -12,5 +36,14 @@
 }
 
 body {
-  @apply bg-stone-50 text-stone-900;
+  @apply bg-paper text-ink;
+}
+
+::selection {
+  background: var(--color-active);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Loading, PageHeader } from "@/components/page-header";
+import { Loading, PageHeader, SectionHeading } from "@/components/page-header";
 import { QuickAdd } from "@/components/quick-add";
 import { TaskList } from "@/components/task-list";
 import { requireUser } from "@/lib/auth";
@@ -11,11 +11,7 @@ export const metadata = { title: "Upcoming · Tasks" };
 export default function UpcomingPage() {
   return (
     <>
-      <PageHeader title="Upcoming">
-        <span className="text-sm text-stone-500">
-          Next {UPCOMING_DAYS} days
-        </span>
-      </PageHeader>
+      <PageHeader title="Upcoming" subtitle={`Next ${UPCOMING_DAYS} days`} />
       <Suspense fallback={<Loading />}>
         <UpcomingTasks />
       </Suspense>
@@ -46,15 +42,13 @@ async function UpcomingTasks() {
         projects={projects}
       />
       {groups.size === 0 && (
-        <p className="text-sm text-stone-400">
+        <p className="px-2 py-3 text-sm text-muted">
           Nothing scheduled in the next {UPCOMING_DAYS} days.
         </p>
       )}
       {[...groups].map(([date, list]) => (
-        <section key={date} className="mb-6">
-          <h2 className="mb-1 text-sm font-medium text-stone-600">
-            {formatDueDate(date, today)}
-          </h2>
+        <section key={date} className="mb-7">
+          <SectionHeading>{formatDueDate(date, today)}</SectionHeading>
           <TaskList tasks={list} projects={projects} today={today} />
         </section>
       ))}

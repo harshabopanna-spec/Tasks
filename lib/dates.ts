@@ -118,6 +118,11 @@ export function formatDueDate(date: string, today: string): string {
   return labelFormatter.format(parse(date));
 }
 
+/** A plain date label, e.g. "Sun, 13 Dec" (no "Today"/"Tomorrow"). */
+export function formatDate(date: string): string {
+  return labelFormatter.format(parse(date));
+}
+
 /** "14:30:00" or "14:30" → "2:30 pm". */
 export function formatTime(time: string): string {
   const [h, m] = time.split(":").map(Number);

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createProjectAction, type FormState } from "./actions";
+import { field } from "@/components/styles";
 
 export function NewProjectForm() {
   const [open, setOpen] = useState(false);
@@ -15,7 +16,7 @@ export function NewProjectForm() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-1 px-2 text-sm text-stone-500 hover:text-stone-800"
+        className="mt-1 rounded-lg px-2.5 py-1.5 text-left text-sm text-muted hover:bg-active/60 hover:text-ink"
       >
         + New project
       </button>
@@ -23,28 +24,32 @@ export function NewProjectForm() {
   }
 
   return (
-    <form action={action} className="mt-2 flex flex-col gap-1 px-2">
+    <form action={action} className="mt-2 flex flex-col gap-1.5 px-1">
       <input
         name="name"
         placeholder="Project name"
         aria-label="Project name"
         autoFocus
-        className="rounded-md border border-stone-300 bg-white px-2 py-1 text-sm outline-none focus:border-stone-500"
+        className={field}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       />
-      <div className="flex gap-2 text-xs">
-        <button type="submit" disabled={pending} className="text-stone-800">
+      <div className="flex gap-1 text-xs">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-md bg-accent px-2.5 py-1 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+        >
           Create
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-stone-500"
+          className="rounded-md px-2.5 py-1 text-muted hover:bg-active hover:text-ink"
         >
           Cancel
         </button>
       </div>
-      {state.error && <p className="text-xs text-red-700">{state.error}</p>}
+      {state.error && <p className="text-xs text-overdue">{state.error}</p>}
     </form>
   );
 }

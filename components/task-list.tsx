@@ -17,10 +17,10 @@ export function TaskList({
   empty?: string;
 }) {
   if (tasks.length === 0 && empty) {
-    return <p className="py-2 text-sm text-stone-400">{empty}</p>;
+    return <p className="px-2 py-3 text-sm text-muted">{empty}</p>;
   }
   return (
-    <ul className="divide-y divide-stone-200">
+    <ul className="flex flex-col gap-0.5">
       {tasks.map((t) => (
         <TaskItem
           key={`${t.id}-${t.updated_at}`}

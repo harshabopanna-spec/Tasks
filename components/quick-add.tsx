@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createTaskAction, type FormState } from "@/app/(app)/actions";
+import { chip, errorText, primaryButton } from "./styles";
 import {
   TaskFields,
   type ProjectOption,
@@ -30,7 +31,7 @@ export function QuickAdd({
     <form
       key={state.savedAt ?? "new"}
       action={action}
-      className="mb-6 rounded-lg border border-stone-200 bg-white p-3"
+      className="mb-8 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-[0_1px_2px_rgb(52_69_76/0.04)]"
     >
       <div className="flex items-center gap-2">
         <input
@@ -40,31 +41,27 @@ export function QuickAdd({
           autoComplete="off"
           autoFocus={state.savedAt !== undefined}
           defaultValue={state.title ?? ""}
-          className="flex-1 bg-transparent py-1 outline-none placeholder:text-stone-400"
+          className="min-w-0 flex-1 bg-transparent py-1 text-[15px] outline-none placeholder:text-faint"
         />
         <button
           type="button"
           onClick={() => setShowOptions((v) => !v)}
-          className="rounded-md px-2 py-1 text-xs text-stone-500 hover:bg-stone-100"
+          className={chip}
           aria-expanded={showOptions}
         >
-          {showOptions ? "Fewer options" : "Options"}
+          {showOptions ? "Hide options" : "Date, priority, project…"}
         </button>
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-stone-800 px-3 py-1 text-sm text-white hover:bg-stone-700 disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className={primaryButton}>
           Add
         </button>
       </div>
       {/* Always rendered so the view's defaults are submitted even when hidden. */}
-      <div className={showOptions ? "mt-3" : "hidden"}>
+      <div
+        className={showOptions ? "mt-3 border-t border-line pt-3" : "hidden"}
+      >
         <TaskFields values={defaults} projects={projects} />
       </div>
-      {state.error && (
-        <p className="mt-2 text-sm text-red-700">{state.error}</p>
-      )}
+      {state.error && <p className={`mt-2 ${errorText}`}>{state.error}</p>}
     </form>
   );
 }

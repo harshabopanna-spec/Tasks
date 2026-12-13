@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  formatDate,
   formatDueDate,
   formatTime,
   isDateString,
@@ -111,6 +112,12 @@ describe("formatDueDate", () => {
 
   it("shows weekday, day and month otherwise", () => {
     expect(formatDueDate("2026-12-18", today)).toBe("Fri, 18 Dec");
+  });
+});
+
+describe("formatDate", () => {
+  it("never uses relative words", () => {
+    expect(formatDate("2026-12-13")).toBe("Sun, 13 Dec");
   });
 });
 

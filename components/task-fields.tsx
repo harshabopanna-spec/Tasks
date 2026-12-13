@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { resolveShortcut, type DueShortcut } from "@/lib/dates";
 import { CONTEXTS, PRIORITIES } from "@/lib/tasks/types";
+import { chip, field } from "./styles";
 
 export type ProjectOption = { id: string; name: string };
 
@@ -20,8 +21,7 @@ const SHORTCUTS: { key: DueShortcut; label: string }[] = [
   { key: "next_week", label: "Next week" },
 ];
 
-const input =
-  "rounded-md border border-stone-300 bg-white px-2 py-1 text-sm outline-none focus:border-stone-500";
+const input = field;
 
 /** Optional task fields shared by quick add and the edit form. */
 export function TaskFields({
@@ -48,17 +48,13 @@ export function TaskFields({
           key={s.key}
           type="button"
           onClick={() => setDueDate(resolveShortcut(s.key))}
-          className="rounded-md px-2 py-1 text-xs text-stone-600 hover:bg-stone-200"
+          className={chip}
         >
           {s.label}
         </button>
       ))}
       {dueDate && (
-        <button
-          type="button"
-          onClick={() => setDueDate("")}
-          className="rounded-md px-2 py-1 text-xs text-stone-500 hover:bg-stone-200"
-        >
+        <button type="button" onClick={() => setDueDate("")} className={chip}>
           No date
         </button>
       )}

@@ -6,9 +6,9 @@ import { Suspense } from "react";
 
 type Props = { href: string; children: React.ReactNode };
 
-const base = "truncate rounded-md px-2 py-1";
-const idle = `${base} text-stone-700 hover:bg-stone-100`;
-const active = `${base} bg-stone-200 font-medium`;
+const base = "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-ink";
+const idle = `${base} hover:bg-active/60`;
+const active = `${base} bg-active font-medium`;
 
 /**
  * Sidebar link that highlights when it's the current page. The current URL
@@ -17,7 +17,13 @@ const active = `${base} bg-stone-200 font-medium`;
  */
 export function NavLink(props: Props) {
   return (
-    <Suspense fallback={<Link href={props.href} className={idle}>{props.children}</Link>}>
+    <Suspense
+      fallback={
+        <Link href={props.href} className={idle}>
+          {props.children}
+        </Link>
+      }
+    >
       <ActiveAwareLink {...props} />
     </Suspense>
   );
@@ -26,7 +32,11 @@ export function NavLink(props: Props) {
 function ActiveAwareLink({ href, children }: Props) {
   const isActive = usePathname() === href;
   return (
-    <Link href={href} className={isActive ? active : idle}>
+    <Link
+      href={href}
+      className={isActive ? active : idle}
+      aria-current={isActive ? "page" : undefined}
+    >
       {children}
     </Link>
   );

@@ -48,7 +48,7 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
         <form action={archiveProjectAction.bind(null, id)}>
           <button
             type="submit"
-            className="text-xs text-stone-500 hover:text-stone-800"
+            className="rounded-lg px-2.5 py-1.5 text-xs text-muted hover:bg-active hover:text-ink"
           >
             Archive project
           </button>
@@ -66,8 +66,8 @@ async function Project({ params }: { params: Promise<{ id: string }> }) {
         empty="No open tasks in this project."
       />
       {done.length > 0 && (
-        <details className="mt-6">
-          <summary className="cursor-pointer text-sm text-stone-500">
+        <details className="mt-8">
+          <summary className="cursor-pointer px-2 text-[13px] font-semibold text-muted hover:text-ink">
             Completed ({done.length})
           </summary>
           <TaskList
