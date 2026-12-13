@@ -29,10 +29,36 @@
   --color-overdue: #744617; /* overdue dates and error messages (dark Sienna) */
 }
 
-/* Light only for now; dark mode arrives in slice 2. "only light" asks
-   browsers not to auto-darken the page (e.g. Chrome's force-dark setting). */
+/* Follows the system setting. Declaring both schemes also stops browsers
+   from auto-darkening the page their own way, and themes native controls
+   (date pickers, scrollbars) to match. */
 :root {
-  color-scheme: only light;
+  color-scheme: light dark;
+}
+
+/*
+  Dark: the same four Wada 243 colours, rearranged. Slate (darkened) is the
+  background, Ivory Buff is the text, Olive and Sienna are lightened so they
+  stay readable. Contrast on the page background: ink 12.6:1, muted 6.7:1,
+  overdue 6.5:1, accent 5.9:1 (buttons use dark text on it, 5.9:1),
+  faint icons 4.3:1, Sienna rings 5:1.
+*/
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #1a2226;
+    --color-surface: #202b2f;
+    --color-sidebar: #161d20;
+    --color-active: #2e3d43;
+    --color-line: #465355;
+    --color-ink: #f2e2c3;
+    --color-muted: #b0a686;
+    --color-faint: #868573;
+    --color-accent: #a59d6c;
+    --color-accent-hover: #b8ac7b;
+    --color-on-accent: #1a2226;
+    --color-sienna: #c28038;
+    --color-overdue: #cf9a5a;
+  }
 }
 
 body {
