@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { RETURN_TO_COOKIE, safeReturnPath } from "@/lib/return-to";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -13,6 +14,9 @@ import { createClient } from "@/lib/supabase/server";
  *   set up; works in any browser.
  * - ?error_description=…  Supabase redirects here with this when the link
  *   has expired or was already used.
+ *
+ * Afterwards it goes back to the page you were on before signing in (saved
+ * in a cookie by the proxy — see lib/return-to.ts), or to Today.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -27,7 +31,10 @@ export async function GET(request: NextRequest) {
   if (linkError) {
     error = { message: linkError };
   } else if (tokenHash && type) {
-    ({ error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type }));
+    ({ error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type,
+    }));
   } else if (code) {
     ({ error } = await supabase.auth.exchangeCodeForSession(code));
     if (error) {
@@ -46,5 +53,9 @@ export async function GET(request: NextRequest) {
     url.searchParams.set("error", error.message);
     return NextResponse.redirect(url);
   }
-  return NextResponse.redirect(new URL("/today", origin));
+  const returnTo =
+    safeReturnPath(request.cookies.get(RETURN_TO_COOKIE)?.value) ?? "/today";
+  const response = NextResponse.redirect(new URL(returnTo, origin));
+  response.cookies.delete(RETURN_TO_COOKIE);
+  return response;
 }

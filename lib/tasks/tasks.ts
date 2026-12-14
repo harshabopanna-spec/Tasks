@@ -160,3 +160,13 @@ export async function listCompletedProjectTasks(
   if (error) fail("load completed tasks", error);
   return data;
 }
+
+/** How many open tasks there are (all views). */
+export async function countOpenTasks(db: Db): Promise<number> {
+  const { count, error } = await db
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "open");
+  if (error) fail("count tasks", error);
+  return count ?? 0;
+}
