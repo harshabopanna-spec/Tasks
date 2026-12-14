@@ -6,6 +6,7 @@
  * user, so Row Level Security limits it to their own rows.
  */
 import { todayIST, upcomingRange } from "@/lib/dates";
+import { reminderFollowingDueTime, withDefaultReminder } from "./reminders";
 import {
   cleanContext,
   requireId,
@@ -48,7 +49,7 @@ export async function createTask(
   input: NewTaskInput,
   source: Source = "web",
 ): Promise<TaskRow> {
-  const row = prepareNewTask(input);
+  const row = withDefaultReminder(prepareNewTask(input), new Date());
   const { data, error } = await db
     .from("tasks")
     .insert({ ...row, source })
@@ -73,7 +74,16 @@ export async function updateTask(
   id: string,
   patch: TaskPatch,
 ): Promise<TaskRow> {
-  const changes = prepareTaskPatch(patch);
+  let changes = prepareTaskPatch(patch);
+  // If the due date/time moves, the reminder may need to follow it.
+  if (
+    ("due_date" in changes || "due_time" in changes) &&
+    !("remind_at" in changes)
+  ) {
+    const current = await getTask(db, id);
+    if (!current) throw new ValidationError("No task with that id.");
+    changes = reminderFollowingDueTime(current, changes, new Date());
+  }
   const { data, error } = await db
     .from("tasks")
     .update(changes)
@@ -172,4 +182,39 @@ export async function listCompletedProjectTasks(
     .limit(limit);
   if (error) fail("load completed tasks", error);
   return data;
+}
+
+/**
+ * True if every word of the query appears in the title, ignoring case and
+ * word order: "electricity bill" finds "Pay the electricity bill".
+ */
+export function titleMatches(title: string, query: string): boolean {
+  const haystack = title.toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+}
+
+/** Open tasks (in any view) whose title matches the query. */
+export async function searchOpenTasks(
+  db: Db,
+  query: string,
+  options: { context?: string | null } = {},
+): Promise<TaskRow[]> {
+  if (!query.trim())
+    throw new ValidationError("Give some words to search for.");
+  const context = cleanContext(options.context);
+  let q = db.from("tasks").select().eq("status", "open");
+  if (context) q = q.eq("context", context);
+  // One person's open tasks: few enough to match here, which keeps the
+  // matching simple and free of SQL pattern-escaping pitfalls.
+  const { data, error } = await q
+    .order("due_date", { ascending: true, nullsFirst: false })
+    .order("due_time", { ascending: true, nullsFirst: false })
+    .order("priority", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) fail("search tasks", error);
+  return data.filter((t) => titleMatches(t.title, query));
 }

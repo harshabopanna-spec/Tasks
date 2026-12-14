@@ -130,6 +130,17 @@ export function formatLateness(date: string, today: string): string {
 }
 
 /**
+ * The moment a due date + time (both IST) happens, as a UTC ISO string.
+ * `time` is HH:MM or HH:MM:SS.
+ */
+export function istToInstant(date: string, time: string): string {
+  const hhmmss = time.length === 5 ? `${time}:00` : time.slice(0, 8);
+  const ms = Date.parse(`${date}T${hhmmss}+05:30`);
+  if (Number.isNaN(ms)) throw new Error(`Invalid date/time: ${date} ${time}`);
+  return new Date(ms).toISOString();
+}
+
+/**
  * An instant (e.g. remind_at, stored in UTC) written in IST with its offset:
  * "2026-12-15T10:00:00+05:30". IST has no daylight saving, so the offset is
  * always +05:30.

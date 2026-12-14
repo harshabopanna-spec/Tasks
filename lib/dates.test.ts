@@ -7,6 +7,7 @@ import {
   formatLateness,
   formatTime,
   isDateString,
+  istToInstant,
   resolveShortcut,
   toISTDateTime,
   todayIST,
@@ -153,6 +154,17 @@ describe("toISTDateTime", () => {
     // 20:00 UTC is already the next day in IST
     expect(toISTDateTime("2026-12-14T20:00:00Z")).toBe(
       "2026-12-15T01:30:00+05:30",
+    );
+  });
+});
+
+describe("istToInstant", () => {
+  it("turns an IST date and time into a UTC instant", () => {
+    expect(istToInstant("2026-12-15", "10:00")).toBe(
+      "2026-12-15T04:30:00.000Z",
+    );
+    expect(istToInstant("2026-12-15", "02:00:00")).toBe(
+      "2026-12-14T20:30:00.000Z",
     );
   });
 });

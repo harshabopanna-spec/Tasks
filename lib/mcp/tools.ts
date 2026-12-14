@@ -12,6 +12,7 @@ import {
   listProjectsWithCounts,
   listTasks,
   reopenTask,
+  searchOpenTasks,
   updateTask,
   ValidationError,
   type Db,
@@ -83,7 +84,9 @@ const fieldSchemas = {
 
 const taskId = z
   .string()
-  .describe("The task's id, from list_tasks or add_task.");
+  .describe(
+    "The task's id, from list_tasks (use query to find a task by name) or add_task.",
+  );
 
 // ---- Helpers ---------------------------------------------------------------
 
@@ -159,7 +162,7 @@ export function registerTaskTools(server: McpServer) {
     "add_task",
     {
       title: "Add task",
-      description: `Create a task in Harsha's task manager. ${DATES_NOTE} For "remind me to X tomorrow at 10", set due_date "tomorrow", due_time "10:00" and remind_at to that moment with the +05:30 offset. Returns the new task.`,
+      description: `Create a task in Harsha's task manager. ${DATES_NOTE} For "remind me to X tomorrow at 10", set due_date "tomorrow", due_time "10:00" and remind_at to that moment with the +05:30 offset. If due_time is set without remind_at, a reminder at the due time is added automatically (when that time is still ahead). Returns the new task.`,
       inputSchema: z.object({
         title: z.string().describe("What needs doing, short."),
         ...fieldSchemas,
@@ -182,9 +185,16 @@ export function registerTaskTools(server: McpServer) {
     "list_tasks",
     {
       title: "List tasks",
-      description: `List open tasks for a view. ${DATES_NOTE} Views: "today" = due today plus overdue (overdue: true); "upcoming" = due tomorrow through the next 14 days; "inbox" = no project and no date; "project" = open tasks in one project (give project). Optionally filter by context.`,
+      description: `List open tasks, either for a view or by searching titles. ${DATES_NOTE} Views: "today" = due today plus overdue (overdue: true); "upcoming" = due tomorrow through the next 14 days; "inbox" = no project and no date; "project" = open tasks in one project (give project). Or give query to search ALL open tasks by title, case-insensitive, every word must appear (e.g. "electricity bill") — use this to find the id of a task the user refers to by name; view is then ignored. Optionally filter by context. Give view or query.`,
       inputSchema: z.object({
-        view: z.enum(["today", "upcoming", "inbox", "project"]),
+        view: z
+          .enum(["today", "upcoming", "inbox", "project"])
+          .optional()
+          .describe("Which view to list. Not needed with query."),
+        query: z
+          .string()
+          .optional()
+          .describe("Words to find in task titles, across all open tasks."),
         project: z
           .string()
           .optional()
@@ -198,6 +208,25 @@ export function registerTaskTools(server: McpServer) {
     },
     async (args, ctx) =>
       run(ctx.http?.authInfo?.token, async (db, now) => {
+        if (args.query?.trim()) {
+          const [tasks, names] = await Promise.all([
+            searchOpenTasks(db, args.query, { context: args.context }),
+            projectNames(db),
+          ]);
+          return reply(
+            {
+              query: args.query,
+              count: tasks.length,
+              tasks: tasks.map((t) => summarizeTask(t, names, now)),
+            },
+            now,
+          );
+        }
+        if (!args.view) {
+          throw new ValidationError(
+            "Give a view, or a query to search by title.",
+          );
+        }
         let view: Parameters<typeof listTasks>[1];
         if (args.view === "project") {
           if (!args.project?.trim()) {
@@ -231,7 +260,7 @@ export function registerTaskTools(server: McpServer) {
     "update_task",
     {
       title: "Update task",
-      description: `Change fields of a task. Only the fields you give change; null clears a field. Changing remind_at re-arms the reminder. ${DATES_NOTE} To mark done or not done, use complete_task / reopen_task instead.`,
+      description: `Change fields of a task. If the user names a task instead of giving an id, first call list_tasks with query to find it; if several tasks match, ask which one — never guess. Only the fields you give change; null clears a field. Changing remind_at re-arms the reminder; moving the due time moves a reminder that was at the old due time. ${DATES_NOTE} To mark done or not done, use complete_task / reopen_task instead.`,
       inputSchema: z.object({
         id: taskId,
         title: z.string().optional().describe("New title."),
@@ -260,7 +289,8 @@ export function registerTaskTools(server: McpServer) {
     "complete_task",
     {
       title: "Complete task",
-      description: "Mark a task as done. Undo with reopen_task.",
+      description:
+        "Mark a task as done. If the user names a task instead of giving an id, first call list_tasks with query to find it; if several tasks match, ask which one — never guess. Undo with reopen_task.",
       inputSchema: z.object({ id: taskId }),
       annotations: {
         readOnlyHint: false,
@@ -281,7 +311,8 @@ export function registerTaskTools(server: McpServer) {
     "reopen_task",
     {
       title: "Reopen task",
-      description: "Mark a done task as not done again (undo a completion).",
+      description:
+        "Mark a done task as not done again (undo a completion). Use the id returned by complete_task.",
       inputSchema: z.object({ id: taskId }),
       annotations: {
         readOnlyHint: false,

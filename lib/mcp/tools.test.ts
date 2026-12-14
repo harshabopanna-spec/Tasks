@@ -65,4 +65,15 @@ describe("connector tools", () => {
       expect(tools.find((t) => t.name === name)!.description).toMatch(/IST/);
     }
   });
+
+  it("offers title search and says to search before changing a named task", async () => {
+    const tools = await listTools();
+    const list = tools.find((t) => t.name === "list_tasks")!;
+    expect(list.inputSchema.properties).toHaveProperty("query");
+    for (const name of ["update_task", "complete_task"]) {
+      expect(tools.find((t) => t.name === name)!.description).toMatch(
+        /first call list_tasks with query.*never guess/,
+      );
+    }
+  });
 });
