@@ -81,6 +81,7 @@ describe("connector tools", () => {
     const tools = await listTools();
     const list = tools.find((t) => t.name === "list_tasks")!;
     expect(list.description).toMatch(/recently_done/);
+    expect(list.inputSchema.properties).toHaveProperty("since");
     expect(list.description).toMatch(/exact: true/);
     expect(tools.find((t) => t.name === "reopen_task")!.description).toMatch(
       /recently_done/,

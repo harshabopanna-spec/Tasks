@@ -15,6 +15,7 @@ import {
   listTasks,
   rankByTitle,
   RECENTLY_DONE_DAYS,
+  recentlyDoneSince,
   reopenTask,
   searchOpenTasks,
   updateTask,
@@ -194,7 +195,7 @@ export function registerTaskTools(server: McpServer) {
     "list_tasks",
     {
       title: "List tasks",
-      description: `List tasks for a view, or search them by title. ${DATES_NOTE} Views (open tasks): "today" = due today plus overdue (overdue: true); "upcoming" = due tomorrow through the next 14 days; "inbox" = no project and no date; "project" = open tasks in one project (give project). View "recently_done" = tasks completed in the last ${RECENTLY_DONE_DAYS} days, newest first — use it to find a task to reopen. Give query to search by title (case-insensitive, every word must appear): it searches ALL open tasks, or the recently completed ones when view is "recently_done"; other views are ignored with query. Search results list exact title matches first, marked exact: true. Use search to find the id of a task the user refers to by name. Optionally filter by context. Give view or query.`,
+      description: `List tasks for a view, or search them by title. ${DATES_NOTE} Views (open tasks): "today" = due today plus overdue (overdue: true); "upcoming" = due tomorrow through the next 14 days; "inbox" = no project and no date; "project" = open tasks in one project (give project). View "recently_done" = tasks completed since a date (give since as YYYY-MM-DD, IST; default ${RECENTLY_DONE_DAYS} days ago), newest first — use it to find a task to reopen. Give query to search by title (case-insensitive, every word must appear): it searches ALL open tasks, or the recently completed ones when view is "recently_done"; other views are ignored with query. Search results list exact title matches first, marked exact: true. Use search to find the id of a task the user refers to by name. Optionally filter by context. Give view or query.`,
       inputSchema: z.object({
         view: z
           .enum(["today", "upcoming", "inbox", "project", "recently_done"])
@@ -203,6 +204,12 @@ export function registerTaskTools(server: McpServer) {
             'Which view to list. Not needed with query, except "recently_done" to search completed tasks.',
           ),
         query: z.string().optional().describe("Words to find in task titles."),
+        since: z
+          .string()
+          .optional()
+          .describe(
+            `For view "recently_done": include tasks completed on or after this IST date (YYYY-MM-DD). Default: ${RECENTLY_DONE_DAYS} days ago.`,
+          ),
         project: z
           .string()
           .optional()
@@ -222,14 +229,17 @@ export function registerTaskTools(server: McpServer) {
         const query = args.query?.trim();
 
         if (args.view === "recently_done") {
+          const since = recentlyDoneSince(args.since, now);
           const done = await listRecentlyCompleted(db, {
             context: args.context,
+            since,
             now,
           });
           const tasks = query ? rankByTitle(done, query) : done;
           return reply(
             {
               view: "recently_done",
+              since,
               ...(query && { query }),
               count: tasks.length,
               tasks: query ? withExact(list(tasks), query) : list(tasks),

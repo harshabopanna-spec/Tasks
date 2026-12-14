@@ -5,10 +5,11 @@
  * Every function takes a Supabase client that is already signed in as the
  * user, so Row Level Security limits it to their own rows.
  */
-import { todayIST, upcomingRange } from "@/lib/dates";
+import { addDays, istToInstant, todayIST, upcomingRange } from "@/lib/dates";
 import { reminderFollowingDueTime, withDefaultReminder } from "./reminders";
 import {
   cleanContext,
+  cleanDate,
   requireId,
   prepareNewTask,
   prepareTaskPatch,
@@ -241,25 +242,41 @@ export async function searchOpenTasks(
   return rankByTitle(data, query);
 }
 
-/** How far back "recently done" looks. */
+/** How far back "recently done" looks by default. */
 export const RECENTLY_DONE_DAYS = 7;
 
 /**
- * Tasks completed in the last RECENTLY_DONE_DAYS days, newest first — so a
- * completion from an earlier chat can still be found and reopened.
+ * The first day (IST, YYYY-MM-DD) "recently done" covers: the given date, or
+ * RECENTLY_DONE_DAYS days before today. Can't be in the future.
+ */
+export function recentlyDoneSince(
+  since: string | null | undefined,
+  now: Date = new Date(),
+): string {
+  const today = todayIST(now);
+  const date = cleanDate(since) ?? addDays(today, -RECENTLY_DONE_DAYS);
+  if (date > today) {
+    throw new ValidationError("The since date can't be in the future.");
+  }
+  return date;
+}
+
+/**
+ * Tasks completed from the start of `since` (an IST date; default
+ * RECENTLY_DONE_DAYS days ago) until now, newest first — so a completion
+ * from an earlier chat can still be found and reopened.
  */
 export async function listRecentlyCompleted(
   db: Db,
-  options: ListOptions = {},
+  options: ListOptions & { since?: string | null } = {},
 ): Promise<TaskRow[]> {
-  const now = options.now ?? new Date();
-  const since = new Date(now.getTime() - RECENTLY_DONE_DAYS * 86_400_000);
+  const since = recentlyDoneSince(options.since, options.now);
   const context = cleanContext(options.context);
   let q = db
     .from("tasks")
     .select()
     .eq("status", "done")
-    .gte("completed_at", since.toISOString());
+    .gte("completed_at", istToInstant(since, "00:00"));
   if (context) q = q.eq("context", context);
   const { data, error } = await q.order("completed_at", { ascending: false });
   if (error) fail("load recently completed tasks", error);

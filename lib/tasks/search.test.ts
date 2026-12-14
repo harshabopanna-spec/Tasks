@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isExactTitle, rankByTitle, titleMatches } from "./tasks";
+import {
+  isExactTitle,
+  rankByTitle,
+  recentlyDoneSince,
+  titleMatches,
+} from "./tasks";
 
 describe("titleMatches", () => {
   it("ignores case and word order", () => {
@@ -35,5 +40,21 @@ describe("exact matches", () => {
       "Pay the electricity bill",
       "Check electricity bill amount",
     ]);
+  });
+});
+
+describe("recentlyDoneSince", () => {
+  // Monday 14 Dec 2026, 01:00 IST (still 13 Dec in UTC)
+  const now = new Date("2026-12-13T19:30:00Z");
+
+  it("defaults to 7 days before today in IST", () => {
+    expect(recentlyDoneSince(undefined, now)).toBe("2026-12-07");
+  });
+
+  it("uses a given date, and refuses the future or nonsense", () => {
+    expect(recentlyDoneSince("2026-11-30", now)).toBe("2026-11-30");
+    expect(recentlyDoneSince("2026-12-14", now)).toBe("2026-12-14");
+    expect(() => recentlyDoneSince("2026-12-15", now)).toThrow(/future/);
+    expect(() => recentlyDoneSince("last week", now)).toThrow(/valid date/);
   });
 });
