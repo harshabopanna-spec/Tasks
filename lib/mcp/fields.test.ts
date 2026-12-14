@@ -91,6 +91,7 @@ describe("summarizeTask", () => {
       priority: 1,
       project: "House move",
       context: "home",
+      completed_at: null,
     });
   });
 

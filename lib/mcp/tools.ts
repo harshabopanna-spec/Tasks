@@ -10,7 +10,11 @@ import {
   findProjectByName,
   listProjects,
   listProjectsWithCounts,
+  isExactTitle,
+  listRecentlyCompleted,
   listTasks,
+  rankByTitle,
+  RECENTLY_DONE_DAYS,
   reopenTask,
   searchOpenTasks,
   updateTask,
@@ -140,6 +144,11 @@ async function run(
   }
 }
 
+/** Mark search results whose title is exactly the query. */
+function withExact<T extends { title: string }>(tasks: T[], query: string) {
+  return tasks.map((t) => ({ ...t, exact: isExactTitle(t.title, query) }));
+}
+
 async function projectNames(db: Db): Promise<Map<string, string>> {
   return new Map((await listProjects(db)).map((p) => [p.id, p.name]));
 }
@@ -185,16 +194,15 @@ export function registerTaskTools(server: McpServer) {
     "list_tasks",
     {
       title: "List tasks",
-      description: `List open tasks, either for a view or by searching titles. ${DATES_NOTE} Views: "today" = due today plus overdue (overdue: true); "upcoming" = due tomorrow through the next 14 days; "inbox" = no project and no date; "project" = open tasks in one project (give project). Or give query to search ALL open tasks by title, case-insensitive, every word must appear (e.g. "electricity bill") — use this to find the id of a task the user refers to by name; view is then ignored. Optionally filter by context. Give view or query.`,
+      description: `List tasks for a view, or search them by title. ${DATES_NOTE} Views (open tasks): "today" = due today plus overdue (overdue: true); "upcoming" = due tomorrow through the next 14 days; "inbox" = no project and no date; "project" = open tasks in one project (give project). View "recently_done" = tasks completed in the last ${RECENTLY_DONE_DAYS} days, newest first — use it to find a task to reopen. Give query to search by title (case-insensitive, every word must appear): it searches ALL open tasks, or the recently completed ones when view is "recently_done"; other views are ignored with query. Search results list exact title matches first, marked exact: true. Use search to find the id of a task the user refers to by name. Optionally filter by context. Give view or query.`,
       inputSchema: z.object({
         view: z
-          .enum(["today", "upcoming", "inbox", "project"])
+          .enum(["today", "upcoming", "inbox", "project", "recently_done"])
           .optional()
-          .describe("Which view to list. Not needed with query."),
-        query: z
-          .string()
-          .optional()
-          .describe("Words to find in task titles, across all open tasks."),
+          .describe(
+            'Which view to list. Not needed with query, except "recently_done" to search completed tasks.',
+          ),
+        query: z.string().optional().describe("Words to find in task titles."),
         project: z
           .string()
           .optional()
@@ -208,20 +216,42 @@ export function registerTaskTools(server: McpServer) {
     },
     async (args, ctx) =>
       run(ctx.http?.authInfo?.token, async (db, now) => {
-        if (args.query?.trim()) {
-          const [tasks, names] = await Promise.all([
-            searchOpenTasks(db, args.query, { context: args.context }),
-            projectNames(db),
-          ]);
+        const names = await projectNames(db);
+        const list = (tasks: TaskRow[]) =>
+          tasks.map((t) => summarizeTask(t, names, now));
+        const query = args.query?.trim();
+
+        if (args.view === "recently_done") {
+          const done = await listRecentlyCompleted(db, {
+            context: args.context,
+            now,
+          });
+          const tasks = query ? rankByTitle(done, query) : done;
           return reply(
             {
-              query: args.query,
+              view: "recently_done",
+              ...(query && { query }),
               count: tasks.length,
-              tasks: tasks.map((t) => summarizeTask(t, names, now)),
+              tasks: query ? withExact(list(tasks), query) : list(tasks),
             },
             now,
           );
         }
+
+        if (query) {
+          const tasks = await searchOpenTasks(db, query, {
+            context: args.context,
+          });
+          return reply(
+            {
+              query,
+              count: tasks.length,
+              tasks: withExact(list(tasks), query),
+            },
+            now,
+          );
+        }
+
         if (!args.view) {
           throw new ValidationError(
             "Give a view, or a query to search by title.",
@@ -241,16 +271,9 @@ export function registerTaskTools(server: McpServer) {
         } else {
           view = { kind: args.view };
         }
-        const [tasks, names] = await Promise.all([
-          listTasks(db, view, { context: args.context, now }),
-          projectNames(db),
-        ]);
+        const tasks = await listTasks(db, view, { context: args.context, now });
         return reply(
-          {
-            view: args.view,
-            count: tasks.length,
-            tasks: tasks.map((t) => summarizeTask(t, names, now)),
-          },
+          { view: args.view, count: tasks.length, tasks: list(tasks) },
           now,
         );
       }),
@@ -312,7 +335,7 @@ export function registerTaskTools(server: McpServer) {
     {
       title: "Reopen task",
       description:
-        "Mark a done task as not done again (undo a completion). Use the id returned by complete_task.",
+        'Mark a done task as not done again (undo a completion). Use the id returned by complete_task; for a task completed in an earlier chat, find it with list_tasks view "recently_done" (with query to search by name), and ask if several match.',
       inputSchema: z.object({ id: taskId }),
       annotations: {
         readOnlyHint: false,

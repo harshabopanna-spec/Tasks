@@ -76,4 +76,14 @@ describe("connector tools", () => {
       );
     }
   });
+
+  it("can list recently completed tasks, so they can be reopened", async () => {
+    const tools = await listTools();
+    const list = tools.find((t) => t.name === "list_tasks")!;
+    expect(list.description).toMatch(/recently_done/);
+    expect(list.description).toMatch(/exact: true/);
+    expect(tools.find((t) => t.name === "reopen_task")!.description).toMatch(
+      /recently_done/,
+    );
+  });
 });

@@ -197,7 +197,29 @@ export function titleMatches(title: string, query: string): boolean {
     .every((word) => haystack.includes(word));
 }
 
-/** Open tasks (in any view) whose title matches the query. */
+function normaliseTitle(text: string): string {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** True if the title is exactly the query, ignoring case and extra spaces. */
+export function isExactTitle(title: string, query: string): boolean {
+  return normaliseTitle(title) === normaliseTitle(query);
+}
+
+/**
+ * Tasks whose title matches the query, exact matches first (otherwise in
+ * the order given).
+ */
+export function rankByTitle<T extends { title: string }>(
+  tasks: T[],
+  query: string,
+): T[] {
+  const matches = tasks.filter((t) => titleMatches(t.title, query));
+  const exact = matches.filter((t) => isExactTitle(t.title, query));
+  return [...exact, ...matches.filter((t) => !isExactTitle(t.title, query))];
+}
+
+/** Open tasks (in any view) whose title matches the query, exact first. */
 export async function searchOpenTasks(
   db: Db,
   query: string,
@@ -216,5 +238,30 @@ export async function searchOpenTasks(
     .order("priority", { ascending: true })
     .order("created_at", { ascending: true });
   if (error) fail("search tasks", error);
-  return data.filter((t) => titleMatches(t.title, query));
+  return rankByTitle(data, query);
+}
+
+/** How far back "recently done" looks. */
+export const RECENTLY_DONE_DAYS = 7;
+
+/**
+ * Tasks completed in the last RECENTLY_DONE_DAYS days, newest first — so a
+ * completion from an earlier chat can still be found and reopened.
+ */
+export async function listRecentlyCompleted(
+  db: Db,
+  options: ListOptions = {},
+): Promise<TaskRow[]> {
+  const now = options.now ?? new Date();
+  const since = new Date(now.getTime() - RECENTLY_DONE_DAYS * 86_400_000);
+  const context = cleanContext(options.context);
+  let q = db
+    .from("tasks")
+    .select()
+    .eq("status", "done")
+    .gte("completed_at", since.toISOString());
+  if (context) q = q.eq("context", context);
+  const { data, error } = await q.order("completed_at", { ascending: false });
+  if (error) fail("load recently completed tasks", error);
+  return data;
 }

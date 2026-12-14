@@ -88,6 +88,8 @@ export type TaskSummary = {
   priority: number;
   project: string | null;
   context: string | null;
+  /** When it was marked done (IST), for done tasks. */
+  completed_at: string | null;
 };
 
 export function summarizeTask(
@@ -112,5 +114,6 @@ export function summarizeTask(
       ? (projectNames.get(task.project_id) ?? null)
       : null,
     context: task.context,
+    completed_at: task.completed_at ? toISTDateTime(task.completed_at) : null,
   };
 }
