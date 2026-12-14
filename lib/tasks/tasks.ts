@@ -12,7 +12,14 @@ import {
   prepareNewTask,
   prepareTaskPatch,
 } from "./validate";
-import type { Db, NewTaskInput, Source, TaskPatch, TaskRow } from "./types";
+import {
+  ValidationError,
+  type Db,
+  type NewTaskInput,
+  type Source,
+  type TaskPatch,
+  type TaskRow,
+} from "./types";
 
 export type View =
   | { kind: "inbox" }
@@ -28,6 +35,12 @@ export type ListOptions = {
 
 function fail(action: string, error: { message: string }): never {
   throw new Error(`Couldn't ${action}: ${error.message}`);
+}
+
+/** No row came back: the id doesn't exist, or isn't one of the user's tasks. */
+function found(data: TaskRow | null): TaskRow {
+  if (!data) throw new ValidationError("No task with that id.");
+  return data;
 }
 
 export async function createTask(
@@ -66,9 +79,9 @@ export async function updateTask(
     .update(changes)
     .eq("id", requireId(id))
     .select()
-    .single();
+    .maybeSingle();
   if (error) fail("update the task", error);
-  return data;
+  return found(data);
 }
 
 export async function completeTask(db: Db, id: string): Promise<TaskRow> {
@@ -78,9 +91,9 @@ export async function completeTask(db: Db, id: string): Promise<TaskRow> {
     .update({ status: "done", completed_at: new Date().toISOString() })
     .eq("id", requireId(id))
     .select()
-    .single();
+    .maybeSingle();
   if (error) fail("complete the task", error);
-  return data;
+  return found(data);
 }
 
 export async function reopenTask(db: Db, id: string): Promise<TaskRow> {
@@ -89,9 +102,9 @@ export async function reopenTask(db: Db, id: string): Promise<TaskRow> {
     .update({ status: "open", completed_at: null })
     .eq("id", requireId(id))
     .select()
-    .single();
+    .maybeSingle();
   if (error) fail("reopen the task", error);
-  return data;
+  return found(data);
 }
 
 export async function deleteTask(db: Db, id: string): Promise<void> {
@@ -159,14 +172,4 @@ export async function listCompletedProjectTasks(
     .limit(limit);
   if (error) fail("load completed tasks", error);
   return data;
-}
-
-/** How many open tasks there are (all views). */
-export async function countOpenTasks(db: Db): Promise<number> {
-  const { count, error } = await db
-    .from("tasks")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "open");
-  if (error) fail("count tasks", error);
-  return count ?? 0;
 }

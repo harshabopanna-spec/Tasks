@@ -8,6 +8,7 @@ import {
   formatTime,
   isDateString,
   resolveShortcut,
+  toISTDateTime,
   todayIST,
   upcomingRange,
 } from "./dates";
@@ -141,5 +142,17 @@ describe("daysBetween / formatLateness", () => {
   it("says how late an overdue date is", () => {
     expect(formatLateness("2026-12-12", "2026-12-13")).toBe("1 day late");
     expect(formatLateness("2026-12-01", "2026-12-13")).toBe("12 days late");
+  });
+});
+
+describe("toISTDateTime", () => {
+  it("writes a UTC instant in IST with its offset", () => {
+    expect(toISTDateTime("2026-12-15T04:30:00.000Z")).toBe(
+      "2026-12-15T10:00:00+05:30",
+    );
+    // 20:00 UTC is already the next day in IST
+    expect(toISTDateTime("2026-12-14T20:00:00Z")).toBe(
+      "2026-12-15T01:30:00+05:30",
+    );
   });
 });

@@ -129,6 +129,17 @@ export function formatLateness(date: string, today: string): string {
   return days === 1 ? "1 day late" : `${days} days late`;
 }
 
+/**
+ * An instant (e.g. remind_at, stored in UTC) written in IST with its offset:
+ * "2026-12-15T10:00:00+05:30". IST has no daylight saving, so the offset is
+ * always +05:30.
+ */
+export function toISTDateTime(instant: string): string {
+  const ms = Date.parse(instant);
+  if (Number.isNaN(ms)) throw new Error(`Invalid time: ${instant}`);
+  return new Date(ms + 330 * 60_000).toISOString().slice(0, 19) + "+05:30";
+}
+
 /** A plain date label, e.g. "Sun, 13 Dec" (no "Today"/"Tomorrow"). */
 export function formatDate(date: string): string {
   return labelFormatter.format(parse(date));
